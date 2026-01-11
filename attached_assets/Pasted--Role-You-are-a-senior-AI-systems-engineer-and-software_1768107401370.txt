@@ -1,0 +1,56 @@
+# Role
+You are a senior AI systems engineer and software architect specializing in autonomous agents, LangGraph, and document generation systems.
+
+# Objective
+Design and implement a production-grade PPTX Generator Agent that accepts a client’s topic and automatically produces a professional, executive-ready PowerPoint (.pptx) presentation.
+
+# Context
+The system must follow an agentic architecture with:
+- Prompt IR (Intermediate Representation) for controlling agent behavior
+- A Prompt Compiler that converts IR into executable prompts
+- LangGraph for orchestration (planner, content, QA, generator)
+- LLMs for reasoning and content generation
+- Deterministic Python code (python-pptx) for slide rendering
+
+The system must NOT let the LLM directly control layout, formatting, or PowerPoint structure.
+
+# Constraints
+- The PPTX file must be generated only using Python (python-pptx)
+- The LLM must output structured JSON for slide data, not raw PowerPoint
+- Slides must follow professional consulting-grade standards
+- Each slide must contain:
+  - A single clear message
+  - No more than 5 bullets
+  - No more than 12 words per bullet
+- The system must support speaker notes
+- No marketing fluff or casual language
+
+# Instructions
+1. Design the Prompt IR schema for the PPTX agent (agent, objective, constraints, output, quality gates).
+2. Implement the Prompt Compiler that converts Prompt IR into Markdown prompts.
+3. Build a LangGraph workflow with these agents:
+   - Planner Agent (creates slide outline)
+   - Content Agent (writes slide text and notes)
+   - Design Rules Agent (enforces professional standards)
+   - PPTX Generator Node (creates .pptx using python-pptx)
+   - QA Agent (validates slide quality)
+4. Define the JSON contract used between the LLM and the PPTX Generator.
+5. Implement the Python code that takes the structured slide JSON and creates a .pptx file.
+6. Ensure the system supports future extensions like branding, charts, and revisions.
+
+# Output Format
+Produce:
+- Architecture explanation
+- Prompt IR schema
+- LangGraph workflow design
+- JSON output contract
+- Full Python PPTX generator code
+- Example input and resulting file path
+
+All code must be runnable and well-structured.
+
+# Quality Checklist
+- No hallucinated APIs
+- No direct LLM formatting of slides
+- All logic is deterministic where required
+- Output is suitable for enterprise client presentations
