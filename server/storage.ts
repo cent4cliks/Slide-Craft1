@@ -1,38 +1,58 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  presentations,
+  type Presentation,
+  type InsertPresentation,
+  type PresentationStructure
+} from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createPresentation(presentation: InsertPresentation): Promise<Presentation>;
+  getPresentation(id: number): Promise<Presentation | undefined>;
+  getPresentations(): Promise<Presentation[]>;
+  updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation>;
+  updatePresentationStructure(id: number, structure: PresentationStructure): Promise<Presentation>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async createPresentation(insertPresentation: InsertPresentation): Promise<Presentation> {
+    const [presentation] = await db
+      .insert(presentations)
+      .values(insertPresentation)
+      .returning();
+    return presentation;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getPresentation(id: number): Promise<Presentation | undefined> {
+    const [presentation] = await db
+      .select()
+      .from(presentations)
+      .where(eq(presentations.id, id));
+    return presentation;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getPresentations(): Promise<Presentation[]> {
+    return await db.select().from(presentations).orderBy(presentations.createdAt);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation> {
+    const [updated] = await db
+      .update(presentations)
+      .set({ status, filePath })
+      .where(eq(presentations.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updatePresentationStructure(id: number, structure: PresentationStructure): Promise<Presentation> {
+    const [updated] = await db
+      .update(presentations)
+      .set({ structure })
+      .where(eq(presentations.id, id))
+      .returning();
+    return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

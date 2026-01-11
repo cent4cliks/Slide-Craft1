@@ -1,16 +1,54 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { generatePresentation } from "./agent"; // We will implement this
+import path from "path";
+import express from "express";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Serve generated files
+  app.use("/generated", express.static(path.join(process.cwd(), "generated")));
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get(api.presentations.list.path, async (req, res) => {
+    const list = await storage.getPresentations();
+    res.json(list);
+  });
+
+  app.get(api.presentations.get.path, async (req, res) => {
+    const item = await storage.getPresentation(Number(req.params.id));
+    if (!item) {
+      return res.status(404).json({ message: "Presentation not found" });
+    }
+    res.json(item);
+  });
+
+  app.post(api.presentations.create.path, async (req, res) => {
+    try {
+      const input = api.presentations.create.input.parse(req.body);
+      const presentation = await storage.createPresentation(input);
+
+      // Trigger background generation
+      generatePresentation(presentation.id, presentation.topic).catch(err => {
+        console.error("Background generation error:", err);
+        storage.updatePresentationStatus(presentation.id, "failed");
+      });
+
+      res.status(201).json(presentation);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      res.status(500).json({ message: "Internal Server Error" });
+    }
+  });
 
   return httpServer;
 }
