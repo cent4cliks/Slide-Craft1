@@ -1,13 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCreatePresentation, usePresentations, useDeletePresentation } from "@/hooks/use-presentations";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2 } from "lucide-react";
-import { format } from "date-fns";
+import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw } from "lucide-react";
+import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
+
+function ElapsedTimer({ createdAt }: { createdAt: string }) {
+  const [elapsed, setElapsed] = useState("");
+
+  useEffect(() => {
+    const update = () => {
+      setElapsed(formatDistanceToNow(new Date(createdAt), { addSuffix: false }));
+    };
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [createdAt]);
+
+  return <span className="text-xs text-muted-foreground ml-2">({elapsed})</span>;
+}
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +40,7 @@ export default function Home() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
   const { mutate: deletePresentation } = useDeletePresentation();
-  const { data: presentations, isLoading: isLoadingList } = usePresentations();
+  const { data: presentations, isLoading: isLoadingList, refetch, isFetching } = usePresentations();
 
   const handleDelete = (id: number) => {
     setDeletingId(id);
@@ -77,6 +92,20 @@ export default function Home() {
           </Badge>
         );
     }
+  };
+
+  const getStatusWithTimer = (status: string, createdAt: string | Date | null) => {
+    const badge = getStatusBadge(status);
+    if ((status === "pending" || status === "generating") && createdAt) {
+      const dateStr = typeof createdAt === 'string' ? createdAt : createdAt.toISOString();
+      return (
+        <div className="flex items-center">
+          {badge}
+          <ElapsedTimer createdAt={dateStr} />
+        </div>
+      );
+    }
+    return badge;
   };
 
   return (
@@ -142,8 +171,19 @@ export default function Home() {
 
         {/* Recent Presentations List */}
         <section>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-6 gap-2">
             <h3 className="text-xl font-bold text-gray-900 font-display">Recent Presentations</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="gap-2"
+              data-testid="button-refresh"
+            >
+              <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
           </div>
 
           {isLoadingList ? (
@@ -192,7 +232,7 @@ export default function Home() {
                               {presentation.createdAt && format(new Date(presentation.createdAt), "MMM d, yyyy • h:mm a")}
                             </td>
                             <td className="px-6 py-4">
-                              {getStatusBadge(presentation.status)}
+                              {getStatusWithTimer(presentation.status, presentation.createdAt)}
                             </td>
                             <td className="px-6 py-4 text-right">
                               <div className="flex items-center justify-end gap-2">
