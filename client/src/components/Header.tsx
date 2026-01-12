@@ -1,7 +1,9 @@
-import { Layers, LogIn, LogOut, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { Layers, LogIn, LogOut, Sparkles, Shield } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { AuthModal } from "@/components/AuthModal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Header() {
   const { user, isLoading, isAuthenticated } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const getInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -79,6 +82,17 @@ export function Header() {
                     </span>
                   </div>
                 </div>
+                {user?.isAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin" className="cursor-pointer" data-testid="link-admin">
+                        <Shield className="mr-2 h-4 w-4" />
+                        Admin Panel
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <a href="/api/logout" className="cursor-pointer text-destructive" data-testid="link-logout">
@@ -89,12 +103,18 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <a href="/api/login">
-              <Button size="sm" className="gradient-bg border-0" data-testid="button-signup">
+            <>
+              <Button 
+                size="sm" 
+                className="gradient-bg border-0" 
+                onClick={() => setAuthModalOpen(true)}
+                data-testid="button-signup"
+              >
                 <Sparkles className="w-4 h-4 mr-2" />
                 Sign Up for Free
               </Button>
-            </a>
+              <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+            </>
           )}
         </div>
       </div>

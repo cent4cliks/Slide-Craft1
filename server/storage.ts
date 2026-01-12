@@ -2,11 +2,12 @@ import { db } from "./db";
 import {
   presentations,
   anonymousUsage,
+  users,
   type Presentation,
   type InsertPresentation,
   type PresentationStructure
 } from "@shared/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, gte } from "drizzle-orm";
 
 const FREE_PRESENTATION_LIMIT = 3;
 
@@ -14,6 +15,7 @@ export interface IStorage {
   createPresentation(presentation: InsertPresentation, userId?: string, cookieId?: string, attachmentPath?: string): Promise<Presentation>;
   getPresentation(id: number): Promise<Presentation | undefined>;
   getPresentations(): Promise<Presentation[]>;
+  getAllPresentations(): Promise<Presentation[]>;
   getPresentationsByUser(userId: string): Promise<Presentation[]>;
   getPresentationsByCookie(cookieId: string): Promise<Presentation[]>;
   getUserPresentationCount(userId: string): Promise<number>;
@@ -24,6 +26,7 @@ export interface IStorage {
   deletePresentation(id: number): Promise<boolean>;
   getOrCreateAnonymousUsage(cookieId: string): Promise<{ count: number }>;
   incrementAnonymousUsage(cookieId: string): Promise<void>;
+  getAdminStats(): Promise<{ totalUsers: number; totalPresentations: number; todayPresentations: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -148,6 +151,34 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       })
       .where(eq(anonymousUsage.cookieId, cookieId));
+  }
+
+  async getAllPresentations(): Promise<Presentation[]> {
+    return await db.select().from(presentations).orderBy(desc(presentations.createdAt));
+  }
+
+  async getAdminStats(): Promise<{ totalUsers: number; totalPresentations: number; todayPresentations: number }> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [userResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users);
+    
+    const [presentationResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(presentations);
+    
+    const [todayResult] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(presentations)
+      .where(gte(presentations.createdAt, today));
+
+    return {
+      totalUsers: userResult?.count || 0,
+      totalPresentations: presentationResult?.count || 0,
+      todayPresentations: todayResult?.count || 0,
+    };
   }
 }
 

@@ -7,6 +7,7 @@ import Home from "@/pages/Home";
 import PresentationPage from "@/pages/Presentation";
 import Templates from "@/pages/Templates";
 import Pricing from "@/pages/Pricing";
+import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/presentation/:id" component={PresentationPage} />
       <Route path="/templates" component={Templates} />
       <Route path="/pricing" component={Pricing} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -251,5 +251,23 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/presentations", async (req, res) => {
+    const user = (req as any).user;
+    if (!user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const presentations = await storage.getAllPresentations();
+    res.json(presentations);
+  });
+
+  app.get("/api/admin/stats", async (req, res) => {
+    const user = (req as any).user;
+    if (!user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const stats = await storage.getAdminStats();
+    res.json(stats);
+  });
+
   return httpServer;
 }
