@@ -1,17 +1,17 @@
 import sys
 import json
 from pptx import Presentation
-from pptx.util import Inches, Pt, Emu
-from pptx.dml.color import RgbColor
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 
 # Professional color scheme - Navy/Slate theme
 COLORS = {
-    "navy": RgbColor(0x1e, 0x3a, 0x5f),      # Deep Navy for titles
-    "dark_gray": RgbColor(0x37, 0x47, 0x4f),  # Dark Gray for body text
-    "slate": RgbColor(0x60, 0x7d, 0x8b),      # Slate for secondary text
-    "white": RgbColor(0xff, 0xff, 0xff),
-    "light_bg": RgbColor(0xf8, 0xfa, 0xfc),   # Light background
+    "navy": RGBColor(0x1e, 0x3a, 0x5f),      # Deep Navy for titles
+    "dark_gray": RGBColor(0x37, 0x47, 0x4f),  # Dark Gray for body text
+    "slate": RGBColor(0x60, 0x7d, 0x8b),      # Slate for secondary text
+    "white": RGBColor(0xff, 0xff, 0xff),
+    "light_bg": RGBColor(0xf8, 0xfa, 0xfc),   # Light background
 }
 
 def create_presentation(data):
