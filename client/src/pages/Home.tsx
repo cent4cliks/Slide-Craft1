@@ -153,6 +153,10 @@ const TEMPLATES = [
   { id: "lavender", name: "Lavender", colors: ["#7c3aed", "#a78bfa"], preview: "linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%)" },
   { id: "midnight", name: "Midnight", colors: ["#18181b", "#3f3f46"], preview: "linear-gradient(135deg, #18181b 0%, #3f3f46 100%)" },
   { id: "rose", name: "Rose Garden", colors: ["#be185d", "#f472b6"], preview: "linear-gradient(135deg, #be185d 0%, #f472b6 100%)" },
+  { id: "golden", name: "Golden Hour", colors: ["#b45309", "#fbbf24"], preview: "linear-gradient(135deg, #b45309 0%, #fbbf24 100%)" },
+  { id: "minimal", name: "Minimal White", colors: ["#f8fafc", "#e2e8f0"], preview: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)" },
+  { id: "neon", name: "Neon Night", colors: ["#0c0a09", "#6366f1"], preview: "linear-gradient(135deg, #0c0a09 0%, #6366f1 50%, #ec4899 100%)" },
+  { id: "earth", name: "Earth Tones", colors: ["#78350f", "#a3a3a3"], preview: "linear-gradient(135deg, #78350f 0%, #a3a3a3 100%)" },
 ];
 
 function ElapsedTimer({ createdAt }: { createdAt: string }) {

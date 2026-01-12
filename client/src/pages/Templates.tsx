@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Sparkles, Check, ArrowRight } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 const TEMPLATES = [
   {
@@ -109,10 +110,15 @@ const CATEGORIES = ["All", "Business", "Creative", "Technology", "Nature", "Mini
 
 export default function Templates() {
   const [, navigate] = useLocation();
+  const [selectedCategory, setSelectedCategory] = useState("All");
 
   const handleSelectTemplate = (templateId: string) => {
     navigate(`/?template=${templateId}`);
   };
+
+  const filteredTemplates = selectedCategory === "All" 
+    ? TEMPLATES 
+    : TEMPLATES.filter(t => t.category === selectedCategory);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -135,8 +141,9 @@ export default function Templates() {
           {CATEGORIES.map((category) => (
             <Badge 
               key={category}
-              variant="secondary" 
+              variant={selectedCategory === category ? "default" : "secondary"}
               className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+              onClick={() => setSelectedCategory(category)}
               data-testid={`badge-category-${category.toLowerCase()}`}
             >
               {category}
@@ -145,7 +152,8 @@ export default function Templates() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {TEMPLATES.map((template, index) => (
+          <AnimatePresence mode="popLayout">
+          {filteredTemplates.map((template, index) => (
             <motion.div
               key={template.id}
               initial={{ opacity: 0, y: 20 }}
@@ -227,6 +235,7 @@ export default function Templates() {
               </Card>
             </motion.div>
           ))}
+          </AnimatePresence>
         </div>
 
         <div className="mt-12 text-center">
