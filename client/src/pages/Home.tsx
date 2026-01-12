@@ -472,6 +472,7 @@ export default function Home() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.05 }}
+                  data-testid={`card-conversion-${conversion.title.toLowerCase().replace(/\s+/g, '-')}`}
                 >
                   <Card className="h-full hover:shadow-lg transition-shadow">
                     <CardContent className="p-6">
@@ -485,8 +486,8 @@ export default function Home() {
                           </Badge>
                         )}
                       </div>
-                      <h3 className="text-lg font-bold text-foreground mb-2">{conversion.title}</h3>
-                      <p className="text-muted-foreground text-sm">{conversion.description}</p>
+                      <h3 className="text-lg font-bold text-foreground mb-2" data-testid={`text-conversion-title-${index}`}>{conversion.title}</h3>
+                      <p className="text-muted-foreground text-sm" data-testid={`text-conversion-desc-${index}`}>{conversion.description}</p>
                     </CardContent>
                   </Card>
                 </motion.div>
