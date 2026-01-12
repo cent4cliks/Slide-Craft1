@@ -25,10 +25,11 @@ export function SlidePreview({ slide, index, isActive, onClick }: SlidePreviewPr
       transition={{ delay: index * 0.05 }}
       onClick={onClick}
       className={`
-        aspect-[16/9] bg-gradient-to-br from-[#1e3a5f] to-[#0f1f33] rounded-lg overflow-hidden cursor-pointer
+        aspect-[16/9] rounded-lg overflow-hidden cursor-pointer
         border-2 transition-all shadow-lg
         ${isActive ? "border-primary ring-2 ring-primary/30" : "border-transparent hover:border-primary/50"}
       `}
+      style={{ background: "linear-gradient(135deg, hsl(217, 91%, 45%) 0%, hsl(280, 70%, 45%) 100%)" }}
       data-testid={`slide-preview-${index}`}
     >
       <div className="w-full h-full p-4 sm:p-6 flex flex-col">
@@ -55,7 +56,7 @@ export function SlidePreview({ slide, index, isActive, onClick }: SlidePreviewPr
             <ul className="space-y-1 sm:space-y-1.5 flex-1 overflow-hidden">
               {slide.content.slice(0, 5).map((bullet, i) => (
                 <li key={i} className="flex items-start gap-1.5 sm:gap-2 text-white/90">
-                  <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-[#B4FB93] mt-1 sm:mt-1.5 shrink-0" />
+                  <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white/80 mt-1 sm:mt-1.5 shrink-0" />
                   <span className="text-[8px] sm:text-[10px] md:text-xs leading-tight line-clamp-2">
                     {bullet}
                   </span>
@@ -77,7 +78,10 @@ export function SlidePreviewLarge({ slide, index }: { slide: Slide; index: numbe
   const isSectionSlide = slide.layout === "section";
 
   return (
-    <div className="aspect-[16/9] bg-gradient-to-br from-[#1e3a5f] to-[#0f1f33] rounded-xl overflow-hidden shadow-2xl">
+    <div 
+      className="aspect-[16/9] rounded-xl overflow-hidden shadow-2xl"
+      style={{ background: "linear-gradient(135deg, hsl(217, 91%, 45%) 0%, hsl(280, 70%, 45%) 100%)" }}
+    >
       <div className="w-full h-full p-8 sm:p-12 flex flex-col">
         {isTitleSlide ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center">
@@ -102,7 +106,7 @@ export function SlidePreviewLarge({ slide, index }: { slide: Slide; index: numbe
             <ul className="space-y-3 sm:space-y-4 flex-1">
               {slide.content.slice(0, 5).map((bullet, i) => (
                 <li key={i} className="flex items-start gap-3 text-white/90">
-                  <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-[#B4FB93] mt-2 shrink-0" />
+                  <span className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-white/80 mt-2 shrink-0" />
                   <span className="text-sm sm:text-base md:text-lg leading-relaxed">
                     {bullet}
                   </span>

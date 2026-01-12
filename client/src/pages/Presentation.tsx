@@ -123,7 +123,7 @@ export default function PresentationPage() {
           
           {isCompleted && presentation.filePath && (
             <a href={presentation.filePath} target="_blank" rel="noopener noreferrer" data-testid="link-download">
-              <Button size="lg" className="gap-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80">
+              <Button size="lg" className="gap-2 gradient-bg border-0">
                 <Download className="w-5 h-5" />
                 Download PowerPoint
               </Button>
