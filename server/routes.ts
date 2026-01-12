@@ -3,8 +3,9 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { generatePresentation } from "./agent"; // We will implement this
+import { generatePresentation } from "./agent";
 import path from "path";
+import fs from "fs";
 import express from "express";
 
 export async function registerRoutes(

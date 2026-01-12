@@ -71,3 +71,37 @@ export function useCreatePresentation() {
     },
   });
 }
+
+// Delete a presentation
+export function useDeletePresentation() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.presentations.delete.path, { id });
+      const res = await fetch(url, { method: "DELETE" });
+      
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to delete presentation");
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.presentations.list.path] });
+      toast({
+        title: "Deleted",
+        description: "Presentation has been removed.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+}

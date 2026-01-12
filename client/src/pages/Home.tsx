@@ -1,17 +1,29 @@
 import { useState } from "react";
-import { useCreatePresentation, usePresentations } from "@/hooks/use-presentations";
+import { useCreatePresentation, usePresentations, useDeletePresentation } from "@/hooks/use-presentations";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2 } from "lucide-react";
+import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function Home() {
   const [topic, setTopic] = useState("");
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
+  const { mutate: deletePresentation, isPending: isDeleting } = useDeletePresentation();
   const { data: presentations, isLoading: isLoadingList } = usePresentations();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -175,24 +187,58 @@ export default function Home() {
                               {getStatusBadge(presentation.status)}
                             </td>
                             <td className="px-6 py-4 text-right">
-                              {presentation.status === "completed" && presentation.filePath ? (
-                                <a 
-                                  href={presentation.filePath} 
-                                  target="_blank" 
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center"
-                                >
-                                  <Button variant="outline" size="sm" className="gap-2 h-8">
-                                    <Download className="w-3.5 h-3.5" />
-                                    Download PPTX
+                              <div className="flex items-center justify-end gap-2">
+                                {presentation.status === "completed" && presentation.filePath ? (
+                                  <a 
+                                    href={presentation.filePath} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center"
+                                    data-testid={`link-download-${presentation.id}`}
+                                  >
+                                    <Button variant="outline" size="sm" className="gap-2 h-8">
+                                      <Download className="w-3.5 h-3.5" />
+                                      Download
+                                    </Button>
+                                  </a>
+                                ) : (
+                                  <Button variant="ghost" size="sm" disabled className="h-8 opacity-50">
+                                    <Download className="w-3.5 h-3.5 mr-2" />
+                                    Not ready
                                   </Button>
-                                </a>
-                              ) : (
-                                <Button variant="ghost" size="sm" disabled className="h-8 opacity-50">
-                                  <Download className="w-3.5 h-3.5 mr-2" />
-                                  Not ready
-                                </Button>
-                              )}
+                                )}
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon" 
+                                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                      data-testid={`button-delete-${presentation.id}`}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Delete Presentation?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        This will permanently delete "{presentation.topic}" and its associated file. This action cannot be undone.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() => deletePresentation(presentation.id)}
+                                        disabled={isDeleting}
+                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                        data-testid={`button-confirm-delete-${presentation.id}`}
+                                      >
+                                        {isDeleting ? "Deleting..." : "Delete"}
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
+                              </div>
                             </td>
                           </motion.tr>
                         ))}
