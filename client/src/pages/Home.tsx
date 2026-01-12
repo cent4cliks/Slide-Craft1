@@ -3,6 +3,7 @@ import { useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useCreatePresentation, usePresentations, useDeletePresentation } from "@/hooks/use-presentations";
 import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -881,11 +882,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-white border-t py-8">
-        <div className="max-w-6xl mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>DeckDraft - Your Quick and Easy Slides Maker. The ChatGPT of Slides.</p>
-        </div>
-      </footer>
+      <Footer />
 
       <AnimatePresence>
         {showStickyButton && (
