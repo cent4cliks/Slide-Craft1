@@ -8,33 +8,33 @@
   --font-sans: 'Inter', sans-serif;
   --font-display: 'Inter', sans-serif;
 
-  --background: 0 0% 100%;
-  --foreground: 0 0% 0%;
+  --background: 197 71% 95%;
+  --foreground: 210 40% 15%;
 
   --card: 0 0% 100%;
-  --card-foreground: 0 0% 0%;
+  --card-foreground: 210 40% 15%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 0%;
+  --popover-foreground: 210 40% 15%;
 
-  --primary: 262 100% 50%;
+  --primary: 199 89% 48%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 95 93% 78%;
-  --secondary-foreground: 0 0% 0%;
+  --secondary: 199 89% 92%;
+  --secondary-foreground: 199 89% 30%;
 
-  --muted: 0 0% 95%;
-  --muted-foreground: 0 0% 40%;
+  --muted: 199 30% 90%;
+  --muted-foreground: 210 20% 40%;
 
-  --accent: 95 93% 78%;
-  --accent-foreground: 0 0% 0%;
+  --accent: 199 89% 92%;
+  --accent-foreground: 199 89% 30%;
 
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 0 0% 90%;
-  --input: 0 0% 95%;
-  --ring: 262 100% 50%;
+  --border: 199 30% 85%;
+  --input: 199 30% 92%;
+  --ring: 199 89% 48%;
 
   --radius: 0.5rem;
 }

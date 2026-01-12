@@ -1,8 +1,8 @@
-# AutoSlide - AI-Powered Presentation Generator
+# DeckDraft - AI-Powered Presentation Generator
 
 ## Overview
 
-AutoSlide is a full-stack web application that generates professional PowerPoint presentations using AI. Users enter a topic, and the system automatically creates executive-ready .pptx files through an agentic architecture that combines LLM reasoning with deterministic Python-based slide generation.
+DeckDraft is a full-stack web application that generates professional PowerPoint presentations using AI. Tagline: "Your Quick and Easy Slides Maker. The ChatGPT of Slides." Users enter a topic, and the system automatically creates executive-ready .pptx files through an agentic architecture that combines LLM reasoning with deterministic Python-based slide generation.
 
 The application follows a multi-agent workflow where:
 1. A Planner Agent creates slide outlines

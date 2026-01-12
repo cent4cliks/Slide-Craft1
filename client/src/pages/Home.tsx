@@ -114,7 +114,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
       <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
@@ -125,13 +125,14 @@ export default function Home() {
             transition={{ duration: 0.5 }}
             className="space-y-6"
           >
-            <h2 className="text-5xl md:text-6xl font-extrabold tracking-tight text-black leading-tight">
-              AutoSlide - <br />
-              Like ChatGPT <br />
-              for slides
+            <h2 className="text-5xl md:text-6xl font-extrabold tracking-tight text-foreground leading-tight">
+              DeckDraft
             </h2>
-            <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Enter any topic and get a professional PowerPoint presentation generated instantly by AI.
+            <p className="text-xl text-primary font-semibold mt-2">
+              Your Quick and Easy Slides Maker
+            </p>
+            <p className="text-lg text-muted-foreground max-w-xl mx-auto mt-4">
+              The ChatGPT of Slides. Enter any topic and get a professional presentation instantly.
             </p>
           </motion.div>
 
