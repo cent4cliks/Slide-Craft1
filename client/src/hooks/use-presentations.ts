@@ -40,8 +40,8 @@ export function useCreatePresentation() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  return useMutation({
-    mutationFn: async (data: InsertPresentation) => {
+  return useMutation<Presentation, Error, InsertPresentation>({
+    mutationFn: async (data: InsertPresentation): Promise<Presentation> => {
       const res = await fetch(api.presentations.create.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -53,7 +53,7 @@ export function useCreatePresentation() {
         throw new Error(errorData.message || "Failed to create presentation");
       }
       
-      return api.presentations.create.responses[201].parse(await res.json());
+      return api.presentations.create.responses[201].parse(await res.json()) as Presentation;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.presentations.list.path] });

@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
+import { useLocation, Link } from "wouter";
 import { useCreatePresentation, usePresentations, useDeletePresentation } from "@/hooks/use-presentations";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight } from "lucide-react";
+import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -38,6 +39,7 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
 export default function Home() {
   const [topic, setTopic] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [, navigate] = useLocation();
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
   const { mutate: deletePresentation } = useDeletePresentation();
   const { data: presentations, isLoading: isLoadingList, refetch, isFetching } = usePresentations();
@@ -56,7 +58,10 @@ export default function Home() {
     createPresentation(
       { topic },
       {
-        onSuccess: () => setTopic(""),
+        onSuccess: (data) => {
+          setTopic("");
+          navigate(`/presentation/${data.id}`);
+        },
       }
     );
   };
@@ -227,23 +232,23 @@ export default function Home() {
                             {getStatusWithTimer(presentation.status, presentation.createdAt)}
                             
                             <div className="flex items-center gap-2">
-                              {presentation.status === "completed" && presentation.filePath ? (
+                              <Link href={`/presentation/${presentation.id}`} data-testid={`link-view-${presentation.id}`}>
+                                <Button size="sm" className="gap-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90">
+                                  <Eye className="w-4 h-4" />
+                                  View
+                                </Button>
+                              </Link>
+                              {presentation.status === "completed" && presentation.filePath && (
                                 <a 
                                   href={presentation.filePath} 
                                   target="_blank" 
                                   rel="noopener noreferrer"
                                   data-testid={`link-download-${presentation.id}`}
                                 >
-                                  <Button size="sm" className="gap-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80">
+                                  <Button size="sm" variant="outline" className="gap-2 rounded-full">
                                     <Download className="w-4 h-4" />
-                                    Download
                                   </Button>
                                 </a>
-                              ) : (
-                                <Button variant="ghost" size="sm" disabled className="opacity-50">
-                                  <Download className="w-4 h-4 mr-2" />
-                                  Not ready
-                                </Button>
                               )}
                               
                               <AlertDialog>
