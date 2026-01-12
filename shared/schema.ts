@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, jsonb, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, jsonb, varchar, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -14,7 +14,20 @@ export const presentations = pgTable("presentations", {
   filePath: text("file_path"),
   backgroundColor: text("background_color").default("#1e3a8a"), // Default blue gradient start
   userId: varchar("user_id"), // Owner of the presentation (optional for migration)
+  slideCount: integer("slide_count").default(5), // Number of slides to generate
+  templateId: varchar("template_id"), // Template style to use
+  attachmentPath: text("attachment_path"), // Path to uploaded document
+  cookieId: varchar("cookie_id"), // For anonymous user tracking
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Anonymous usage tracking for free tier limits
+export const anonymousUsage = pgTable("anonymous_usage", {
+  id: serial("id").primaryKey(),
+  cookieId: varchar("cookie_id").notNull().unique(),
+  presentationCount: integer("presentation_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const insertPresentationSchema = createInsertSchema(presentations).omit({ 
@@ -24,6 +37,8 @@ export const insertPresentationSchema = createInsertSchema(presentations).omit({
   structure: true,
   filePath: true,
   userId: true,
+  cookieId: true,
+  attachmentPath: true,
 });
 
 export type Presentation = typeof presentations.$inferSelect;

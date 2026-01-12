@@ -1,26 +1,46 @@
 import { db } from "./db";
 import {
   presentations,
+  anonymousUsage,
   type Presentation,
   type InsertPresentation,
   type PresentationStructure
 } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
+
+const FREE_PRESENTATION_LIMIT = 3;
 
 export interface IStorage {
-  createPresentation(presentation: InsertPresentation): Promise<Presentation>;
+  createPresentation(presentation: InsertPresentation, userId?: string, cookieId?: string, attachmentPath?: string): Promise<Presentation>;
   getPresentation(id: number): Promise<Presentation | undefined>;
   getPresentations(): Promise<Presentation[]>;
+  getPresentationsByUser(userId: string): Promise<Presentation[]>;
+  getPresentationsByCookie(cookieId: string): Promise<Presentation[]>;
+  getUserPresentationCount(userId: string): Promise<number>;
+  getCookiePresentationCount(cookieId: string): Promise<number>;
+  canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number }>;
   updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation>;
   updatePresentationStructure(id: number, structure: PresentationStructure): Promise<Presentation>;
   deletePresentation(id: number): Promise<boolean>;
+  getOrCreateAnonymousUsage(cookieId: string): Promise<{ count: number }>;
+  incrementAnonymousUsage(cookieId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async createPresentation(insertPresentation: InsertPresentation): Promise<Presentation> {
+  async createPresentation(
+    insertPresentation: InsertPresentation, 
+    userId?: string, 
+    cookieId?: string,
+    attachmentPath?: string
+  ): Promise<Presentation> {
     const [presentation] = await db
       .insert(presentations)
-      .values(insertPresentation)
+      .values({ 
+        ...insertPresentation, 
+        userId: userId || null,
+        cookieId: cookieId || null,
+        attachmentPath: attachmentPath || null,
+      })
       .returning();
     return presentation;
   }
@@ -34,7 +54,50 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPresentations(): Promise<Presentation[]> {
-    return await db.select().from(presentations).orderBy(presentations.createdAt);
+    return await db.select().from(presentations).orderBy(desc(presentations.createdAt));
+  }
+
+  async getPresentationsByUser(userId: string): Promise<Presentation[]> {
+    return await db
+      .select()
+      .from(presentations)
+      .where(eq(presentations.userId, userId))
+      .orderBy(desc(presentations.createdAt));
+  }
+
+  async getPresentationsByCookie(cookieId: string): Promise<Presentation[]> {
+    return await db
+      .select()
+      .from(presentations)
+      .where(eq(presentations.cookieId, cookieId))
+      .orderBy(desc(presentations.createdAt));
+  }
+
+  async getUserPresentationCount(userId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(presentations)
+      .where(eq(presentations.userId, userId));
+    return result[0]?.count || 0;
+  }
+
+  async getCookiePresentationCount(cookieId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(presentations)
+      .where(eq(presentations.cookieId, cookieId));
+    return result[0]?.count || 0;
+  }
+
+  async canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number }> {
+    let count = 0;
+    if (userId) {
+      count = await this.getUserPresentationCount(userId);
+    } else if (cookieId) {
+      count = await this.getCookiePresentationCount(cookieId);
+    }
+    const remaining = Math.max(0, FREE_PRESENTATION_LIMIT - count);
+    return { allowed: count < FREE_PRESENTATION_LIMIT, remaining };
   }
 
   async updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation> {
@@ -61,6 +124,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(presentations.id, id))
       .returning();
     return !!deleted;
+  }
+
+  async getOrCreateAnonymousUsage(cookieId: string): Promise<{ count: number }> {
+    const [existing] = await db
+      .select()
+      .from(anonymousUsage)
+      .where(eq(anonymousUsage.cookieId, cookieId));
+    
+    if (existing) {
+      return { count: existing.presentationCount || 0 };
+    }
+
+    await db.insert(anonymousUsage).values({ cookieId, presentationCount: 0 });
+    return { count: 0 };
+  }
+
+  async incrementAnonymousUsage(cookieId: string): Promise<void> {
+    await db
+      .update(anonymousUsage)
+      .set({ 
+        presentationCount: sql`${anonymousUsage.presentationCount} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(anonymousUsage.cookieId, cookieId));
   }
 }
 

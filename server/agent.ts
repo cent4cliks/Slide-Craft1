@@ -32,7 +32,12 @@ const PPTX_AGENT_CONTEXT: AgentContext = {
   ]
 };
 
-async function planPresentation(topic: string): Promise<any> {
+async function planPresentation(topic: string, slideCount: number = 5, attachmentContent?: string): Promise<any> {
+  let contextInfo = "";
+  if (attachmentContent) {
+    contextInfo = `\n\nADDITIONAL CONTEXT FROM UPLOADED DOCUMENT:\n${attachmentContent.substring(0, 5000)}\n`;
+  }
+
   const systemPrompt = `
 ${PPTX_AGENT_CONTEXT.role}
 
@@ -44,6 +49,7 @@ ${PPTX_AGENT_CONTEXT.constraints.map(c => `- ${c}`).join('\n')}
 
 TASK:
 Create a slide outline for a presentation on: "${topic}".
+Generate exactly ${slideCount} slides total (including title and closing slides).
 Output a JSON object with a 'slides' array.
 Each slide must have:
 - title: string
@@ -51,7 +57,7 @@ Each slide must have:
 - content: array of strings (bullet points) - Max 5 items, max 12 words each.
 - notes: string (speaker notes)
 
-Ensure the first slide is a Title slide and the last is a Thank You/Summary slide.
+Ensure the first slide is a Title slide and the last is a Thank You/Summary slide.${contextInfo}
   `;
 
     const response = await openai.chat.completions.create({
@@ -104,21 +110,57 @@ async function generatePythonPPTX(slideJson: any, outputFilename: string): Promi
   });
 }
 
-export async function generatePresentation(id: number, topic: string, backgroundColor?: string) {
+async function readAttachmentContent(attachmentPath?: string): Promise<string | undefined> {
+  if (!attachmentPath) return undefined;
+  
+  try {
+    const fullPath = path.join(process.cwd(), attachmentPath.replace(/^\//, ''));
+    if (!fs.existsSync(fullPath)) return undefined;
+    
+    const ext = path.extname(fullPath).toLowerCase();
+    
+    if (ext === '.txt') {
+      return fs.readFileSync(fullPath, 'utf-8');
+    }
+    
+    // For other file types, we just note what was uploaded
+    // Full parsing would require additional libraries
+    return `[Document uploaded: ${path.basename(fullPath)}]`;
+  } catch (err) {
+    console.error("Error reading attachment:", err);
+    return undefined;
+  }
+}
+
+export async function generatePresentation(
+  id: number, 
+  topic: string, 
+  backgroundColor?: string,
+  slideCount: number = 5,
+  templateId?: string,
+  attachmentPath?: string
+) {
   try {
     await storage.updatePresentationStatus(id, "planning");
     
+    // Read attachment content if provided
+    const attachmentContent = await readAttachmentContent(attachmentPath);
+    
     // 1. Plan and Generate Content (Simplified Agent Loop)
-    const structure = await planPresentation(topic);
+    const structure = await planPresentation(topic, slideCount, attachmentContent);
     await storage.updatePresentationStructure(id, structure);
 
     // 2. Generate PPTX File
     await storage.updatePresentationStatus(id, "generating_file");
     const filename = `presentation_${id}.pptx`;
     
-    // Add background color to structure for Python generator
-    const structureWithColor = { ...structure, backgroundColor: backgroundColor || "#1e3a8a" };
-    await generatePythonPPTX(structureWithColor, filename);
+    // Add background color and template to structure for Python generator
+    const structureWithOptions = { 
+      ...structure, 
+      backgroundColor: backgroundColor || "#1e3a8a",
+      templateId: templateId || "default"
+    };
+    await generatePythonPPTX(structureWithOptions, filename);
 
     // 3. Complete
     // Use relative path for serving

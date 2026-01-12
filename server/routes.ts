@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
@@ -8,41 +8,148 @@ import path from "path";
 import fs from "fs";
 import express from "express";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import cookieParser from "cookie-parser";
+import multer from "multer";
+import { v4 as uuidv4 } from "uuid";
+
+const FREE_LIMIT = 3;
+const COOKIE_NAME = "deckdraft_visitor";
+const COOKIE_MAX_AGE = 365 * 24 * 60 * 60 * 1000; // 1 year
+
+const uploadStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), "uploads");
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({
+  storage: uploadStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+    ];
+    const allowedExtensions = [".pdf", ".jpeg", ".jpg", ".png", ".docx", ".txt"];
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedTypes.includes(file.mimetype) || allowedExtensions.includes(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Invalid file type. Allowed: PDF, JPEG, PNG, DOCX, TXT"));
+    }
+  },
+});
+
+function getVisitorCookie(req: Request, res: Response): string {
+  let cookieId = req.cookies[COOKIE_NAME];
+  if (!cookieId) {
+    cookieId = uuidv4();
+    res.cookie(COOKIE_NAME, cookieId, {
+      maxAge: COOKIE_MAX_AGE,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+    });
+  }
+  return cookieId;
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup authentication
+  app.use(cookieParser());
+  
   await setupAuth(app);
   registerAuthRoutes(app);
 
-  // Serve generated files
   app.use("/generated", express.static(path.join(process.cwd(), "generated")));
+  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+
+  app.get("/api/usage", async (req, res) => {
+    const user = (req as any).user;
+    const cookieId = getVisitorCookie(req, res);
+    
+    const { allowed, remaining } = await storage.canCreatePresentation(
+      user?.id,
+      user ? undefined : cookieId
+    );
+    
+    res.json({ 
+      allowed, 
+      remaining, 
+      limit: FREE_LIMIT,
+      isLoggedIn: !!user 
+    });
+  });
 
   app.get(api.presentations.list.path, async (req, res) => {
-    const list = await storage.getPresentations();
+    const user = (req as any).user;
+    const cookieId = getVisitorCookie(req, res);
+    const isAdmin = user?.isAdmin === true;
+    const showAll = req.query.all === "true" && isAdmin;
+
+    let list;
+    if (showAll) {
+      list = await storage.getPresentations();
+    } else if (user) {
+      list = await storage.getPresentationsByUser(user.id);
+    } else {
+      list = await storage.getPresentationsByCookie(cookieId);
+    }
+    
     res.json(list);
   });
 
   app.get(api.presentations.get.path, async (req, res) => {
+    const user = (req as any).user;
+    const cookieId = getVisitorCookie(req, res);
     const item = await storage.getPresentation(Number(req.params.id));
+    
     if (!item) {
       return res.status(404).json({ message: "Presentation not found" });
     }
+
+    const isAdmin = user?.isAdmin === true;
+    const isOwner = (user && item.userId === user.id) || (!user && item.cookieId === cookieId);
+    
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
     res.json(item);
   });
 
   app.delete(api.presentations.delete.path, async (req, res) => {
+    const user = (req as any).user;
+    const cookieId = getVisitorCookie(req, res);
     const id = Number(req.params.id);
     const presentation = await storage.getPresentation(id);
+    
     if (!presentation) {
       return res.status(404).json({ message: "Presentation not found" });
     }
 
-    // Try to delete file if it exists
+    const isAdmin = user?.isAdmin === true;
+    const isOwner = (user && presentation.userId === user.id) || (!user && presentation.cookieId === cookieId);
+    
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
     if (presentation.filePath) {
-      // Strip leading slash to ensure path.join works correctly
       const normalizedPath = presentation.filePath.replace(/^\//, '');
       const fullPath = path.join(process.cwd(), normalizedPath);
       try {
@@ -54,22 +161,84 @@ export async function registerRoutes(
       }
     }
 
+    if (presentation.attachmentPath) {
+      const attachmentFullPath = path.join(process.cwd(), presentation.attachmentPath.replace(/^\//, ''));
+      try {
+        if (fs.existsSync(attachmentFullPath)) {
+          fs.unlinkSync(attachmentFullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting attachment:", err);
+      }
+    }
+
     const deleted = await storage.deletePresentation(id);
     res.json({ success: deleted });
   });
 
+  app.post("/api/upload", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+      
+      const filePath = `/uploads/${req.file.filename}`;
+      res.json({ 
+        success: true, 
+        filePath,
+        originalName: req.file.originalname,
+        mimetype: req.file.mimetype 
+      });
+    } catch (err) {
+      console.error("Upload error:", err);
+      res.status(500).json({ message: "Upload failed" });
+    }
+  });
+
   app.post(api.presentations.create.path, async (req, res) => {
     try {
-      const input = api.presentations.create.input.parse(req.body);
-      const presentation = await storage.createPresentation(input);
+      const user = (req as any).user;
+      const cookieId = getVisitorCookie(req, res);
+      
+      const { allowed, remaining } = await storage.canCreatePresentation(
+        user?.id,
+        user ? undefined : cookieId
+      );
 
-      // Trigger background generation with background color
-      generatePresentation(presentation.id, presentation.topic, presentation.backgroundColor || undefined).catch(err => {
+      if (!allowed) {
+        return res.status(403).json({ 
+          message: "Free presentation limit reached. Please upgrade to continue.",
+          remaining: 0,
+          limit: FREE_LIMIT
+        });
+      }
+
+      const input = api.presentations.create.input.parse(req.body);
+      const attachmentPath = req.body.attachmentPath || null;
+      
+      const presentation = await storage.createPresentation(
+        input, 
+        user?.id, 
+        user ? undefined : cookieId,
+        attachmentPath
+      );
+
+      generatePresentation(
+        presentation.id, 
+        presentation.topic, 
+        presentation.backgroundColor || undefined,
+        presentation.slideCount || 5,
+        presentation.templateId || undefined,
+        attachmentPath || undefined
+      ).catch(err => {
         console.error("Background generation error:", err);
         storage.updatePresentationStatus(presentation.id, "failed");
       });
 
-      res.status(201).json(presentation);
+      res.status(201).json({ 
+        ...presentation, 
+        remaining: remaining - 1 
+      });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
@@ -77,6 +246,7 @@ export async function registerRoutes(
           field: err.errors[0].path.join('.'),
         });
       }
+      console.error("Create error:", err);
       res.status(500).json({ message: "Internal Server Error" });
     }
   });
