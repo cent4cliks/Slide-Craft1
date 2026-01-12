@@ -55,7 +55,7 @@ Ensure the first slide is a Title slide and the last is a Thank You/Summary slid
   `;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-4o-mini",
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: `Generate presentation structure for topic: ${topic}` }

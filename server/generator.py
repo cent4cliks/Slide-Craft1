@@ -9,11 +9,9 @@ def create_presentation(data):
     slides_data = data.get('slides', [])
     output_path = data.get('outputPath', 'output.pptx')
 
+    # Process slides
     for slide_data in slides_data:
         layout_name = slide_data.get('layout', 'content')
-        
-        # Map simplified layout names to PPTX layout indices (approximate)
-        # 0: Title, 1: Title and Content, 2: Section Header
         layout_index = 1
         if layout_name == 'title':
             layout_index = 0
@@ -31,17 +29,10 @@ def create_presentation(data):
         # Set Content (Bullets)
         content_items = slide_data.get('content', [])
         if layout_name == 'content' and content_items:
-            # Find the placeholder for body text
-            body_shape = None
-            for shape in slide.placeholders:
-                if shape.placeholder_format.idx == 1:
-                    body_shape = shape
-                    break
-            
+            body_shape = next((s for s in slide.placeholders if s.placeholder_format.idx == 1), None)
             if body_shape:
                 tf = body_shape.text_frame
-                tf.clear()  # Clear existing default text
-                
+                tf.clear()
                 for i, item in enumerate(content_items):
                     p = tf.add_paragraph() if i > 0 else tf.paragraphs[0]
                     p.text = item
@@ -51,8 +42,7 @@ def create_presentation(data):
         # Set Speaker Notes
         notes = slide_data.get('notes', '')
         if notes:
-            notes_slide = slide.notes_slide
-            notes_slide.notes_text_frame.text = notes
+            slide.notes_slide.notes_text_frame.text = notes
 
     prs.save(output_path)
     print(f"Presentation saved to {output_path}")
