@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette } from "lucide-react";
+import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette, FileType, Brain, Code, LayoutTemplate } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -100,6 +100,39 @@ const STEPS = [
   },
 ];
 
+const CONVERSIONS = [
+  {
+    icon: FileType,
+    title: "Word to Presentation",
+    description: "Convert your existing Word documents into polished presentations.",
+    badge: "Popular",
+  },
+  {
+    icon: FileText,
+    title: "PDF to Presentation",
+    description: "Convert static PDF documents into dynamic, editable presentations.",
+    badge: null,
+  },
+  {
+    icon: Code,
+    title: "Markdown to Presentation",
+    description: "Transform lightweight Markdown syntax into visually appealing slides, ideal for developers and technical presenters.",
+    badge: "Dev Favorite",
+  },
+  {
+    icon: Brain,
+    title: "Mindmap to Presentation",
+    description: "Convert your brainstorming mind maps into structured, visually engaging presentations.",
+    badge: null,
+  },
+  {
+    icon: LayoutTemplate,
+    title: "Template to Presentation",
+    description: "Start with professionally designed templates and customize them to your needs.",
+    badge: null,
+  },
+];
+
 function ElapsedTimer({ createdAt }: { createdAt: string }) {
   const [elapsed, setElapsed] = useState("");
 
@@ -119,10 +152,19 @@ export default function Home() {
   const [topic, setTopic] = useState("");
   const [backgroundColor, setBackgroundColor] = useState("#1e3a8a");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [showStickyButton, setShowStickyButton] = useState(false);
   const [, navigate] = useLocation();
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
   const { mutate: deletePresentation } = useDeletePresentation();
   const { data: presentations, isLoading: isLoadingList, refetch, isFetching } = usePresentations();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowStickyButton(window.scrollY > 400);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const handleDelete = (id: number) => {
     setDeletingId(id);
@@ -402,8 +444,59 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="py-16 bg-white">
+          <div className="max-w-6xl mx-auto px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-12"
+            >
+              <Badge variant="secondary" className="mb-4">
+                <Sparkles className="w-3 h-3 mr-1" />
+                Conversion Suite
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
+                Transform <span className="gradient-text">Any Document</span>
+              </h2>
+              <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
+                Convert your existing documents into stunning presentations with just a few clicks.
+              </p>
+            </motion.div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {CONVERSIONS.map((conversion, index) => (
+                <motion.div
+                  key={conversion.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.05 }}
+                >
+                  <Card className="h-full hover:shadow-lg transition-shadow">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                          <conversion.icon className="w-6 h-6 text-primary" />
+                        </div>
+                        {conversion.badge && (
+                          <Badge variant="secondary" className="text-xs">
+                            {conversion.badge}
+                          </Badge>
+                        )}
+                      </div>
+                      <h3 className="text-lg font-bold text-foreground mb-2">{conversion.title}</h3>
+                      <p className="text-muted-foreground text-sm">{conversion.description}</p>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {presentations && presentations.length > 0 && (
-          <section className="py-16 bg-white">
+          <section className="py-16 bg-muted/30">
             <div className="max-w-6xl mx-auto px-4">
               <div className="flex items-center justify-between mb-8 gap-2">
                 <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Your Presentations</h2>
@@ -548,6 +641,27 @@ export default function Home() {
           <p>DeckDraft - Your Quick and Easy Slides Maker. The ChatGPT of Slides.</p>
         </div>
       </footer>
+
+      <AnimatePresence>
+        {showStickyButton && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-6 right-6 z-50"
+          >
+            <Button
+              size="lg"
+              className="gradient-bg border-0 shadow-xl font-semibold px-6"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              data-testid="button-sticky-get-started"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              Get Started for Free
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
