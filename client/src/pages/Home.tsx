@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette, FileType, Brain, Code, LayoutTemplate, SlidersHorizontal, Paperclip, X, Info, LayoutGrid } from "lucide-react";
+import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, FileType, Brain, Code, LayoutTemplate, SlidersHorizontal, Paperclip, X, Info, LayoutGrid } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { AuthModal } from "@/components/AuthModal";
 import {
   Popover,
   PopoverContent,
@@ -44,20 +45,6 @@ const SUGGESTED_TOPICS = [
   "Remote Work Best Practices",
 ];
 
-const COLOR_PRESETS = [
-  { name: "Ocean Blue", color: "#1e3a8a" },
-  { name: "Purple", color: "#6b21a8" },
-  { name: "Emerald", color: "#047857" },
-  { name: "Rose", color: "#be123c" },
-  { name: "Slate", color: "#334155" },
-  { name: "Orange", color: "#c2410c" },
-  { name: "Teal", color: "#0f766e" },
-  { name: "Indigo", color: "#4338ca" },
-  { name: "Amber", color: "#b45309" },
-  { name: "Sky", color: "#0369a1" },
-  { name: "Pink", color: "#be185d" },
-  { name: "Dark", color: "#18181b" },
-];
 
 const FEATURES = [
   {
@@ -76,9 +63,9 @@ const FEATURES = [
     description: "Professionally designed slides with optimal structure",
   },
   {
-    icon: Palette,
-    title: "Custom Colors",
-    description: "Choose your own background color for personalized slides",
+    icon: LayoutGrid,
+    title: "12+ Templates",
+    description: "Choose from professionally designed presentation templates",
   },
   {
     icon: FileText,
@@ -185,6 +172,7 @@ export default function Home() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [showStickyButton, setShowStickyButton] = useState(false);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -503,55 +491,6 @@ export default function Home() {
                         </DialogContent>
                       </Dialog>
                       
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button 
-                            type="button"
-                            variant="outline" 
-                            className="h-14 px-4 gap-2"
-                            data-testid="button-color-picker"
-                          >
-                            <div 
-                              className="w-6 h-6 rounded-md border"
-                              style={{ backgroundColor }}
-                            />
-                            <Palette className="w-4 h-4" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-3" align="end">
-                          <div className="space-y-3">
-                            <p className="text-sm font-medium">Slide Background Color</p>
-                            <div className="grid grid-cols-6 gap-2">
-                              {COLOR_PRESETS.map((preset) => (
-                                <button
-                                  key={preset.color}
-                                  type="button"
-                                  onClick={() => setBackgroundColor(preset.color)}
-                                  className={`w-8 h-8 rounded-md border-2 transition-all ${
-                                    backgroundColor === preset.color 
-                                      ? "border-primary ring-2 ring-primary/30" 
-                                      : "border-transparent hover:border-muted-foreground/30"
-                                  }`}
-                                  style={{ backgroundColor: preset.color }}
-                                  title={preset.name}
-                                  data-testid={`button-color-${preset.name.toLowerCase().replace(/\s+/g, '-')}`}
-                                />
-                              ))}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <label className="text-xs text-muted-foreground">Custom:</label>
-                              <input
-                                type="color"
-                                value={backgroundColor}
-                                onChange={(e) => setBackgroundColor(e.target.value)}
-                                className="w-8 h-8 rounded cursor-pointer"
-                                data-testid="input-custom-color"
-                              />
-                              <span className="text-xs font-mono text-muted-foreground">{backgroundColor}</span>
-                            </div>
-                          </div>
-                        </PopoverContent>
-                      </Popover>
                       <Button 
                         type="submit" 
                         disabled={isCreating || !topic.trim() || (usageData && !usageData.allowed)}
@@ -895,7 +834,7 @@ export default function Home() {
             <Button
               size="lg"
               className="gradient-bg border-0 shadow-xl font-semibold px-6"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => setAuthModalOpen(true)}
               data-testid="button-sticky-get-started"
             >
               <Sparkles className="w-4 h-4 mr-2" />
@@ -904,6 +843,8 @@ export default function Home() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
     </div>
   );
 }

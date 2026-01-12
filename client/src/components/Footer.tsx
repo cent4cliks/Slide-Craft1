@@ -134,17 +134,9 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <button 
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors text-left"
-                  onClick={() => {
-                    if (typeof window !== 'undefined' && (window as any).openCookieSettings) {
-                      (window as any).openCookieSettings();
-                    }
-                  }}
-                  data-testid="button-cookie-settings"
-                >
+                <Link href="/cookies#cookie-settings" className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-footer-cookie-settings">
                   Cookie Settings
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
