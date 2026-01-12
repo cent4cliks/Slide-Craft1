@@ -3,11 +3,22 @@ import { useCreatePresentation, usePresentations, useDeletePresentation } from "
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw } from "lucide-react";
+import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 function ElapsedTimer({ createdAt }: { createdAt: string }) {
   const [elapsed, setElapsed] = useState("");
@@ -23,17 +34,6 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
 
   return <span className="text-xs text-muted-foreground ml-2">({elapsed})</span>;
 }
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 
 export default function Home() {
   const [topic, setTopic] = useState("");
@@ -109,24 +109,24 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans">
+    <div className="min-h-screen bg-white flex flex-col">
       <Header />
       
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
-        {/* Hero Section */}
-        <section className="mb-16 text-center max-w-3xl mx-auto space-y-6">
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
+        <section className="mb-20 text-center max-w-3xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
+            className="space-y-6"
           >
-            <h2 className="text-4xl md:text-5xl font-bold font-display text-primary tracking-tight">
-              Create Professional Decks <br />
-              <span className="text-blue-600/80">in Seconds, Not Hours</span>
+            <h2 className="text-5xl md:text-6xl font-extrabold tracking-tight text-black leading-tight">
+              AutoSlide - <br />
+              Like ChatGPT <br />
+              for slides
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Enter a topic and let our AI consultant research, structure, and generate 
-              a production-ready PowerPoint presentation for you.
+            <p className="text-lg text-muted-foreground max-w-xl mx-auto">
+              Enter any topic and get a professional PowerPoint presentation generated instantly by AI.
             </p>
           </motion.div>
 
@@ -134,47 +134,45 @@ export default function Home() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2, duration: 0.4 }}
+            className="mt-10"
           >
-            <Card className="border-border/50 shadow-xl shadow-blue-900/5 overflow-hidden backdrop-blur-sm bg-white/90">
-              <CardContent className="p-2 sm:p-3">
-                <form onSubmit={handleSubmit} className="flex gap-2">
-                  <Input
-                    placeholder="e.g. Market analysis of electric vehicles in Europe for 2025"
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                    className="flex-1 border-0 shadow-none focus-visible:ring-0 bg-transparent text-base h-12"
-                    disabled={isCreating}
-                  />
-                  <Button 
-                    type="submit" 
-                    disabled={isCreating || !topic.trim()}
-                    size="lg"
-                    className="px-8 font-semibold shrink-0"
-                  >
-                    {isCreating ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        Generate Deck
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+            <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+              <Input
+                placeholder="Enter any topic..."
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                className="flex-1 h-14 px-5 text-base bg-[#F2F2F2] border-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+                disabled={isCreating}
+                data-testid="input-topic"
+              />
+              <Button 
+                type="submit" 
+                disabled={isCreating || !topic.trim()}
+                size="lg"
+                className="h-14 px-8 text-base font-semibold rounded-full bg-primary hover:bg-primary/90"
+                data-testid="button-generate"
+              >
+                {isCreating ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    Create Slides
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </>
+                )}
+              </Button>
+            </form>
           </motion.div>
         </section>
 
-        {/* Recent Presentations List */}
         <section>
           <div className="flex items-center justify-between mb-6 gap-2">
-            <h3 className="text-xl font-bold text-gray-900 font-display">Recent Presentations</h3>
+            <h3 className="text-xl font-bold text-black">Your Presentations</h3>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => refetch()}
               disabled={isFetching}
@@ -187,114 +185,106 @@ export default function Home() {
           </div>
 
           {isLoadingList ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary/30" />
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           ) : presentations?.length === 0 ? (
-            <Card className="bg-white/50 border-dashed py-12 text-center">
+            <Card className="border-dashed border-2 py-16 text-center bg-transparent">
               <CardContent>
                 <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                   <File className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h4 className="text-lg font-semibold text-foreground">No presentations yet</h4>
+                <h4 className="text-lg font-semibold text-black">No presentations yet</h4>
                 <p className="text-muted-foreground mt-1">
-                  Start by entering a topic above to generate your first deck.
+                  Enter a topic above to create your first presentation.
                 </p>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4">
-              <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-muted-foreground uppercase bg-gray-50/50 font-medium">
-                      <tr>
-                        <th className="px-6 py-4">Topic</th>
-                        <th className="px-6 py-4">Created</th>
-                        <th className="px-6 py-4">Status</th>
-                        <th className="px-6 py-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      <AnimatePresence initial={false}>
-                        {presentations?.map((presentation) => (
-                          <motion.tr
-                            key={presentation.id}
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="bg-white hover:bg-gray-50/50 transition-colors"
-                          >
-                            <td className="px-6 py-4 font-medium text-gray-900">
+            <div className="space-y-3">
+              <AnimatePresence initial={false}>
+                {presentations?.map((presentation) => (
+                  <motion.div
+                    key={presentation.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    data-testid={`card-presentation-${presentation.id}`}
+                  >
+                    <Card className="hover:shadow-md transition-shadow">
+                      <CardContent className="p-4 sm:p-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-semibold text-black truncate">
                               {presentation.topic}
-                            </td>
-                            <td className="px-6 py-4 text-muted-foreground">
-                              {presentation.createdAt && format(new Date(presentation.createdAt), "MMM d, yyyy • h:mm a")}
-                            </td>
-                            <td className="px-6 py-4">
-                              {getStatusWithTimer(presentation.status, presentation.createdAt)}
-                            </td>
-                            <td className="px-6 py-4 text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                {presentation.status === "completed" && presentation.filePath ? (
-                                  <a 
-                                    href={presentation.filePath} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center"
-                                    data-testid={`link-download-${presentation.id}`}
-                                  >
-                                    <Button variant="outline" size="sm" className="gap-2 h-8">
-                                      <Download className="w-3.5 h-3.5" />
-                                      Download
-                                    </Button>
-                                  </a>
-                                ) : (
-                                  <Button variant="ghost" size="sm" disabled className="h-8 opacity-50">
-                                    <Download className="w-3.5 h-3.5 mr-2" />
-                                    Not ready
+                            </h4>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {presentation.createdAt && format(new Date(presentation.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                            </p>
+                          </div>
+                          
+                          <div className="flex items-center gap-3 flex-wrap">
+                            {getStatusWithTimer(presentation.status, presentation.createdAt)}
+                            
+                            <div className="flex items-center gap-2">
+                              {presentation.status === "completed" && presentation.filePath ? (
+                                <a 
+                                  href={presentation.filePath} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  data-testid={`link-download-${presentation.id}`}
+                                >
+                                  <Button size="sm" className="gap-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80">
+                                    <Download className="w-4 h-4" />
+                                    Download
                                   </Button>
-                                )}
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                      data-testid={`button-delete-${presentation.id}`}
+                                </a>
+                              ) : (
+                                <Button variant="ghost" size="sm" disabled className="opacity-50">
+                                  <Download className="w-4 h-4 mr-2" />
+                                  Not ready
+                                </Button>
+                              )}
+                              
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="text-muted-foreground hover:text-destructive"
+                                    data-testid={`button-delete-${presentation.id}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Delete Presentation?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      This will permanently delete "{presentation.topic}" and its file. This cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => handleDelete(presentation.id)}
+                                      disabled={deletingId === presentation.id}
+                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      data-testid={`button-confirm-delete-${presentation.id}`}
                                     >
-                                      <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Delete Presentation?</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        This will permanently delete "{presentation.topic}" and its associated file. This action cannot be undone.
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction
-                                        onClick={() => handleDelete(presentation.id)}
-                                        disabled={deletingId === presentation.id}
-                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                        data-testid={`button-confirm-delete-${presentation.id}`}
-                                      >
-                                        {deletingId === presentation.id ? "Deleting..." : "Delete"}
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
-                              </div>
-                            </td>
-                          </motion.tr>
-                        ))}
-                      </AnimatePresence>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                                      {deletingId === presentation.id ? "Deleting..." : "Delete"}
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
           )}
         </section>
