@@ -199,19 +199,19 @@ export async function registerRoutes(
       const user = (req as any).user;
       const cookieId = getVisitorCookie(req, res);
       
-      const { allowed, remaining, limit } = await storage.canCreatePresentation(
+      const usageCheck = await storage.canCreatePresentation(
         user?.id,
         user ? undefined : cookieId
       );
 
-      if (!allowed) {
+      if (!usageCheck.allowed) {
         const message = user 
           ? "Monthly presentation limit reached. Your limit resets next month."
           : "Free presentation limit reached. Sign up to get 10 presentations per month!";
         return res.status(403).json({ 
           message,
           remaining: 0,
-          limit
+          limit: usageCheck.limit
         });
       }
 
@@ -237,9 +237,17 @@ export async function registerRoutes(
         storage.updatePresentationStatus(presentation.id, "failed");
       });
 
+      const updatedUsage = await storage.canCreatePresentation(
+        user?.id,
+        user ? undefined : cookieId
+      );
+
       res.status(201).json({ 
         ...presentation, 
-        remaining: remaining - 1 
+        remaining: updatedUsage.remaining,
+        limit: updatedUsage.limit,
+        allowed: updatedUsage.allowed,
+        isLoggedIn: !!user
       });
     } catch (err) {
       if (err instanceof z.ZodError) {
