@@ -27,6 +27,29 @@ export async function registerRoutes(
     res.json(item);
   });
 
+  app.delete(api.presentations.delete.path, async (req, res) => {
+    const id = Number(req.params.id);
+    const presentation = await storage.getPresentation(id);
+    if (!presentation) {
+      return res.status(404).json({ message: "Presentation not found" });
+    }
+
+    // Try to delete file if it exists
+    if (presentation.filePath) {
+      const fullPath = path.join(process.cwd(), presentation.filePath);
+      try {
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting file:", err);
+      }
+    }
+
+    const deleted = await storage.deletePresentation(id);
+    res.json({ success: deleted });
+  });
+
   app.post(api.presentations.create.path, async (req, res) => {
     try {
       const input = api.presentations.create.input.parse(req.body);

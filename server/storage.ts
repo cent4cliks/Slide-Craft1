@@ -13,6 +13,7 @@ export interface IStorage {
   getPresentations(): Promise<Presentation[]>;
   updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation>;
   updatePresentationStructure(id: number, structure: PresentationStructure): Promise<Presentation>;
+  deletePresentation(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -52,6 +53,14 @@ export class DatabaseStorage implements IStorage {
       .where(eq(presentations.id, id))
       .returning();
     return updated;
+  }
+
+  async deletePresentation(id: number): Promise<boolean> {
+    const [deleted] = await db
+      .delete(presentations)
+      .where(eq(presentations.id, id))
+      .returning();
+    return !!deleted;
   }
 }
 
