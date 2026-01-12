@@ -1,14 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useCreatePresentation, usePresentations, useDeletePresentation } from "@/hooks/use-presentations";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette, FileType, Brain, Code, LayoutTemplate } from "lucide-react";
+import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette, FileType, Brain, Code, LayoutTemplate, SlidersHorizontal, Paperclip, X, Info, LayoutGrid } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +27,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const SUGGESTED_TOPICS = [
   "AI in Business Strategy",
@@ -133,6 +142,19 @@ const CONVERSIONS = [
   },
 ];
 
+const SLIDE_COUNT_OPTIONS = [5, 8, 10, 12, 15];
+
+const TEMPLATES = [
+  { id: "default", name: "Classic Blue", colors: ["#1e3a8a", "#3b82f6"], preview: "linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%)" },
+  { id: "corporate", name: "Corporate", colors: ["#0f172a", "#334155"], preview: "linear-gradient(135deg, #0f172a 0%, #334155 100%)" },
+  { id: "sunset", name: "Sunset", colors: ["#dc2626", "#f97316"], preview: "linear-gradient(135deg, #dc2626 0%, #f97316 100%)" },
+  { id: "forest", name: "Forest", colors: ["#166534", "#22c55e"], preview: "linear-gradient(135deg, #166534 0%, #22c55e 100%)" },
+  { id: "ocean", name: "Ocean", colors: ["#0e7490", "#06b6d4"], preview: "linear-gradient(135deg, #0e7490 0%, #06b6d4 100%)" },
+  { id: "lavender", name: "Lavender", colors: ["#7c3aed", "#a78bfa"], preview: "linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%)" },
+  { id: "midnight", name: "Midnight", colors: ["#18181b", "#3f3f46"], preview: "linear-gradient(135deg, #18181b 0%, #3f3f46 100%)" },
+  { id: "rose", name: "Rose Garden", colors: ["#be185d", "#f472b6"], preview: "linear-gradient(135deg, #be185d 0%, #f472b6 100%)" },
+];
+
 function ElapsedTimer({ createdAt }: { createdAt: string }) {
   const [elapsed, setElapsed] = useState("");
 
@@ -151,12 +173,24 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
 export default function Home() {
   const [topic, setTopic] = useState("");
   const [backgroundColor, setBackgroundColor] = useState("#1e3a8a");
+  const [slideCount, setSlideCount] = useState(5);
+  const [selectedTemplate, setSelectedTemplate] = useState("default");
+  const [attachedFile, setAttachedFile] = useState<{ path: string; name: string } | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [showStickyButton, setShowStickyButton] = useState(false);
+  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [, navigate] = useLocation();
+  const { toast } = useToast();
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
   const { mutate: deletePresentation } = useDeletePresentation();
   const { data: presentations, isLoading: isLoadingList, refetch, isFetching } = usePresentations();
+
+  const { data: usageData } = useQuery<{ allowed: boolean; remaining: number; limit: number; isLoggedIn: boolean }>({
+    queryKey: ["/api/usage"],
+    refetchOnWindowFocus: true,
+  });
 
   useEffect(() => {
     const handleScroll = () => {
@@ -173,15 +207,76 @@ export default function Home() {
     });
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = [".pdf", ".jpeg", ".jpg", ".png", ".docx", ".txt"];
+    const ext = file.name.toLowerCase().substring(file.name.lastIndexOf("."));
+    if (!allowedTypes.includes(ext)) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload PDF, JPEG, DOCX, or TXT files.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      if (data.success) {
+        setAttachedFile({ path: data.filePath, name: file.name });
+        toast({
+          title: "File attached",
+          description: `${file.name} will be used for context.`,
+        });
+      } else {
+        throw new Error(data.message);
+      }
+    } catch (err) {
+      toast({
+        title: "Upload failed",
+        description: "Could not attach the file. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic.trim()) return;
+
+    if (usageData && !usageData.allowed) {
+      toast({
+        title: "Free limit reached",
+        description: "You've used all 3 free presentations. Upgrade to continue.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     createPresentation(
-      { topic, backgroundColor },
+      { 
+        topic, 
+        backgroundColor, 
+        slideCount, 
+        templateId: selectedTemplate,
+        attachmentPath: attachedFile?.path 
+      },
       {
         onSuccess: (data) => {
           setTopic("");
+          setAttachedFile(null);
           navigate(`/presentation/${data.id}`);
         },
       }
@@ -272,6 +367,14 @@ export default function Home() {
             >
               <Card className="border-0 shadow-xl bg-white">
                 <CardContent className="p-4 sm:p-6">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.jpeg,.jpg,.png,.docx,.txt"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    data-testid="input-file-upload"
+                  />
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="flex flex-col sm:flex-row gap-3">
                       <Input
@@ -282,6 +385,119 @@ export default function Home() {
                         disabled={isCreating}
                         data-testid="input-topic"
                       />
+                      
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button 
+                            type="button"
+                            variant="outline" 
+                            className="h-14 px-3 gap-1 text-sm"
+                            data-testid="button-slide-count"
+                          >
+                            <SlidersHorizontal className="w-4 h-4" />
+                            {slideCount}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-48 p-3" align="center">
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">Number of Slides</p>
+                            <div className="flex flex-wrap gap-2">
+                              {SLIDE_COUNT_OPTIONS.map((count) => (
+                                <button
+                                  key={count}
+                                  type="button"
+                                  onClick={() => setSlideCount(count)}
+                                  className={`px-3 py-1.5 text-sm rounded-md transition-all ${
+                                    slideCount === count 
+                                      ? "bg-primary text-primary-foreground" 
+                                      : "bg-secondary hover:bg-secondary/80"
+                                  }`}
+                                  data-testid={`button-slides-${count}`}
+                                >
+                                  {count}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+
+                      <Button 
+                        type="button"
+                        variant="outline" 
+                        className="h-14 px-3 gap-1 text-sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                        data-testid="button-attach-document"
+                      >
+                        {isUploading ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Paperclip className="w-4 h-4" />
+                        )}
+                        {attachedFile ? (
+                          <span className="max-w-20 truncate">{attachedFile.name}</span>
+                        ) : (
+                          "Attach"
+                        )}
+                        {attachedFile && (
+                          <X 
+                            className="w-3 h-3 ml-1 hover:text-destructive" 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAttachedFile(null);
+                            }}
+                          />
+                        )}
+                      </Button>
+
+                      <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button 
+                            type="button"
+                            variant="outline" 
+                            className="h-14 px-3 gap-1 text-sm"
+                            data-testid="button-templates"
+                          >
+                            <LayoutGrid className="w-4 h-4" />
+                            <div 
+                              className="w-5 h-3 rounded-sm border"
+                              style={{ background: TEMPLATES.find(t => t.id === selectedTemplate)?.preview }}
+                            />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-xl">
+                          <DialogHeader>
+                            <DialogTitle>Choose a Template</DialogTitle>
+                          </DialogHeader>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                            {TEMPLATES.map((template) => (
+                              <button
+                                key={template.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTemplate(template.id);
+                                  setBackgroundColor(template.colors[0]);
+                                  setTemplateDialogOpen(false);
+                                }}
+                                className={`group relative rounded-lg overflow-hidden transition-all ${
+                                  selectedTemplate === template.id 
+                                    ? "ring-2 ring-primary ring-offset-2" 
+                                    : "hover:ring-2 hover:ring-muted-foreground/30"
+                                }`}
+                                data-testid={`button-template-${template.id}`}
+                              >
+                                <div 
+                                  className="aspect-video rounded-lg"
+                                  style={{ background: template.preview }}
+                                />
+                                <p className="text-xs font-medium text-center py-1.5">{template.name}</p>
+                              </button>
+                            ))}
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                      
                       <Popover>
                         <PopoverTrigger asChild>
                           <Button 
@@ -333,7 +549,7 @@ export default function Home() {
                       </Popover>
                       <Button 
                         type="submit" 
-                        disabled={isCreating || !topic.trim()}
+                        disabled={isCreating || !topic.trim() || (usageData && !usageData.allowed)}
                         size="lg"
                         className="h-14 px-8 text-base font-semibold gradient-bg border-0"
                         data-testid="button-generate"
@@ -369,6 +585,30 @@ export default function Home() {
                   </form>
                 </CardContent>
               </Card>
+
+              {usageData && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="mt-4 text-center"
+                  data-testid="text-free-limit-notice"
+                >
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/5 border border-primary/20">
+                    <Info className="w-4 h-4 text-primary" />
+                    <span className="text-sm text-muted-foreground">
+                      <span className="font-semibold text-primary">{usageData.remaining}</span> of {usageData.limit} free presentations remaining
+                    </span>
+                    {usageData.remaining === 0 && (
+                      <Link href="/pricing">
+                        <Button size="sm" variant="link" className="text-primary p-0 h-auto" data-testid="link-upgrade">
+                          Upgrade
+                        </Button>
+                      </Link>
+                    )}
+                  </div>
+                </motion.div>
+              )}
             </motion.div>
           </div>
         </section>

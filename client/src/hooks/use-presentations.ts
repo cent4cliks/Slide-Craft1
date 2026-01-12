@@ -35,13 +35,16 @@ export function usePresentation(id: number) {
   });
 }
 
+// Extended type for creation with attachment
+type CreatePresentationInput = InsertPresentation & { attachmentPath?: string };
+
 // Create a new presentation request
 export function useCreatePresentation() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  return useMutation<Presentation, Error, InsertPresentation>({
-    mutationFn: async (data: InsertPresentation): Promise<Presentation> => {
+  return useMutation<Presentation, Error, CreatePresentationInput>({
+    mutationFn: async (data: CreatePresentationInput): Promise<Presentation> => {
       const res = await fetch(api.presentations.create.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
