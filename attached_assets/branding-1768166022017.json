@@ -1,0 +1,101 @@
+{
+  "colorScheme": "light",
+  "fonts": [
+    {
+      "family": "foundersGrotesk",
+      "count": 76
+    },
+    {
+      "family": "foundersGrotesk Fallback",
+      "count": 76
+    },
+    {
+      "family": "suisseWorks",
+      "count": 3
+    },
+    {
+      "family": "suisseWorks Fallback",
+      "count": 3
+    }
+  ],
+  "colors": {
+    "primary": "#6200FF",
+    "accent": "#B4FB93",
+    "background": "#FFFFFF",
+    "textPrimary": "#000000",
+    "link": "#B4FB93"
+  },
+  "typography": {
+    "fontFamilies": {
+      "primary": "foundersGrotesk",
+      "heading": "foundersGrotesk"
+    },
+    "fontStacks": {
+      "body": [
+        "foundersGrotesk",
+        "foundersGrotesk Fallback"
+      ],
+      "heading": [
+        "foundersGrotesk",
+        "foundersGrotesk Fallback"
+      ],
+      "paragraph": [
+        "foundersGrotesk",
+        "foundersGrotesk Fallback"
+      ]
+    },
+    "fontSizes": {
+      "h1": "60px",
+      "h2": "48px",
+      "body": "16px"
+    }
+  },
+  "spacing": {
+    "baseUnit": 4,
+    "borderRadius": "8px"
+  },
+  "components": {
+    "input": {
+      "background": "#F2F2F2",
+      "textColor": "#000000",
+      "borderColor": "#F2F2F2",
+      "borderRadius": "4px",
+      "borderRadiusCorners": {
+        "topLeft": "4px",
+        "topRight": "4px",
+        "bottomRight": "4px",
+        "bottomLeft": "4px"
+      },
+      "shadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(59, 130, 246, 0.5) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+    }
+  },
+  "images": {
+    "logo": "File saved at: attached_assets/logo.png",
+    "favicon": "File saved at: attached_assets/favicon.ico",
+    "ogImage": "File saved at: attached_assets/ogImage.png"
+  },
+  "__framework_hints": [],
+  "__llm_logo_reasoning": {
+    "selectedIndex": 0,
+    "reasoning": "Strong indicators: header logo linking to homepage, header location, visible, top-left position, highest logo on page, src contains logo, alt contains brand name \"SlidesGPT.com\", src contains brand name \"SlidesGPT.com\", reasonable size. Score: 135 (clear winner by 113 points)",
+    "confidence": 0.9
+  },
+  "__llm_button_reasoning": {
+    "primary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "secondary": {
+      "index": -1,
+      "text": "N/A",
+      "reasoning": "LLM failed"
+    },
+    "confidence": 0
+  },
+  "confidence": {
+    "buttons": 0,
+    "colors": 0,
+    "overall": 0
+  }
+}
