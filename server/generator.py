@@ -30,7 +30,7 @@ def create_presentation(data):
         content_items = slide_data.get('content', [])
         if layout_name == 'content' and content_items:
             body_shape = next((s for s in slide.placeholders if s.placeholder_format.idx == 1), None)
-            if body_shape:
+            if body_shape and hasattr(body_shape, 'text_frame'):
                 tf = body_shape.text_frame
                 tf.clear()
                 for i, item in enumerate(content_items):
