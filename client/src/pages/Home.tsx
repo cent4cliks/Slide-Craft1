@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Download, AlertCircle, File, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette, Users } from "lucide-react";
+import { Loader2, Download, AlertCircle, Sparkles, Clock, CheckCircle2, Trash2, RefreshCw, ArrowRight, Eye, Zap, FileText, Wand2, Layout, Palette } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -20,6 +20,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const SUGGESTED_TOPICS = [
   "AI in Business Strategy",
@@ -27,6 +32,21 @@ const SUGGESTED_TOPICS = [
   "Startup Pitch Deck",
   "Climate Change Solutions",
   "Remote Work Best Practices",
+];
+
+const COLOR_PRESETS = [
+  { name: "Ocean Blue", color: "#1e3a8a" },
+  { name: "Purple", color: "#6b21a8" },
+  { name: "Emerald", color: "#047857" },
+  { name: "Rose", color: "#be123c" },
+  { name: "Slate", color: "#334155" },
+  { name: "Orange", color: "#c2410c" },
+  { name: "Teal", color: "#0f766e" },
+  { name: "Indigo", color: "#4338ca" },
+  { name: "Amber", color: "#b45309" },
+  { name: "Sky", color: "#0369a1" },
+  { name: "Pink", color: "#be185d" },
+  { name: "Dark", color: "#18181b" },
 ];
 
 const FEATURES = [
@@ -47,8 +67,8 @@ const FEATURES = [
   },
   {
     icon: Palette,
-    title: "Polished Design",
-    description: "Consistent color schemes and typography throughout",
+    title: "Custom Colors",
+    description: "Choose your own background color for personalized slides",
   },
   {
     icon: FileText,
@@ -97,6 +117,7 @@ function ElapsedTimer({ createdAt }: { createdAt: string }) {
 
 export default function Home() {
   const [topic, setTopic] = useState("");
+  const [backgroundColor, setBackgroundColor] = useState("#1e3a8a");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [, navigate] = useLocation();
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
@@ -115,7 +136,7 @@ export default function Home() {
     if (!topic.trim()) return;
     
     createPresentation(
-      { topic },
+      { topic, backgroundColor },
       {
         onSuccess: (data) => {
           setTopic("");
@@ -219,6 +240,55 @@ export default function Home() {
                         disabled={isCreating}
                         data-testid="input-topic"
                       />
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button 
+                            type="button"
+                            variant="outline" 
+                            className="h-14 px-4 gap-2"
+                            data-testid="button-color-picker"
+                          >
+                            <div 
+                              className="w-6 h-6 rounded-md border"
+                              style={{ backgroundColor }}
+                            />
+                            <Palette className="w-4 h-4" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-64 p-3" align="end">
+                          <div className="space-y-3">
+                            <p className="text-sm font-medium">Slide Background Color</p>
+                            <div className="grid grid-cols-6 gap-2">
+                              {COLOR_PRESETS.map((preset) => (
+                                <button
+                                  key={preset.color}
+                                  type="button"
+                                  onClick={() => setBackgroundColor(preset.color)}
+                                  className={`w-8 h-8 rounded-md border-2 transition-all ${
+                                    backgroundColor === preset.color 
+                                      ? "border-primary ring-2 ring-primary/30" 
+                                      : "border-transparent hover:border-muted-foreground/30"
+                                  }`}
+                                  style={{ backgroundColor: preset.color }}
+                                  title={preset.name}
+                                  data-testid={`button-color-${preset.name.toLowerCase().replace(/\s+/g, '-')}`}
+                                />
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <label className="text-xs text-muted-foreground">Custom:</label>
+                              <input
+                                type="color"
+                                value={backgroundColor}
+                                onChange={(e) => setBackgroundColor(e.target.value)}
+                                className="w-8 h-8 rounded cursor-pointer"
+                                data-testid="input-custom-color"
+                              />
+                              <span className="text-xs font-mono text-muted-foreground">{backgroundColor}</span>
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       <Button 
                         type="submit" 
                         disabled={isCreating || !topic.trim()}
@@ -369,9 +439,15 @@ export default function Home() {
                           <CardContent className="p-5">
                             <div className="flex flex-col h-full">
                               <div className="flex-1">
-                                <h4 className="font-semibold text-foreground line-clamp-2 mb-2">
-                                  {presentation.topic}
-                                </h4>
+                                <div className="flex items-start gap-2 mb-2">
+                                  <div 
+                                    className="w-4 h-4 rounded shrink-0 mt-1"
+                                    style={{ backgroundColor: presentation.backgroundColor || "#1e3a8a" }}
+                                  />
+                                  <h4 className="font-semibold text-foreground line-clamp-2">
+                                    {presentation.topic}
+                                  </h4>
+                                </div>
                                 <p className="text-xs text-muted-foreground mb-3">
                                   {presentation.createdAt && format(new Date(presentation.createdAt), "MMM d, yyyy")}
                                 </p>

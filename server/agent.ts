@@ -104,7 +104,7 @@ async function generatePythonPPTX(slideJson: any, outputFilename: string): Promi
   });
 }
 
-export async function generatePresentation(id: number, topic: string) {
+export async function generatePresentation(id: number, topic: string, backgroundColor?: string) {
   try {
     await storage.updatePresentationStatus(id, "planning");
     
@@ -116,7 +116,9 @@ export async function generatePresentation(id: number, topic: string) {
     await storage.updatePresentationStatus(id, "generating_file");
     const filename = `presentation_${id}.pptx`;
     
-    await generatePythonPPTX(structure, filename);
+    // Add background color to structure for Python generator
+    const structureWithColor = { ...structure, backgroundColor: backgroundColor || "#1e3a8a" };
+    await generatePythonPPTX(structureWithColor, filename);
 
     // 3. Complete
     // Use relative path for serving

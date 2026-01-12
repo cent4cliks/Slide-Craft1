@@ -4,6 +4,24 @@ from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.oxml.ns import nsmap
+
+def hex_to_rgb(hex_color):
+    """Convert hex color to RGBColor"""
+    hex_color = hex_color.lstrip('#')
+    if len(hex_color) == 6:
+        r = int(hex_color[0:2], 16)
+        g = int(hex_color[2:4], 16)
+        b = int(hex_color[4:6], 16)
+        return RGBColor(r, g, b)
+    return RGBColor(0x1e, 0x3a, 0x8a)  # Default blue
+
+def set_slide_background(slide, color):
+    """Set the background color of a slide"""
+    background = slide.background
+    fill = background.fill
+    fill.solid()
+    fill.fore_color.rgb = color
 
 # Professional color scheme - Navy/Slate theme
 COLORS = {
@@ -21,6 +39,20 @@ def create_presentation(data):
     
     slides_data = data.get('slides', [])
     output_path = data.get('outputPath', 'output.pptx')
+    background_color = data.get('backgroundColor', '#1e3a8a')
+    bg_rgb = hex_to_rgb(background_color)
+    
+    # Determine if background is dark to choose text color
+    hex_clean = background_color.lstrip('#')
+    if len(hex_clean) == 6:
+        r, g, b = int(hex_clean[0:2], 16), int(hex_clean[2:4], 16), int(hex_clean[4:6], 16)
+        luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        is_dark = luminance < 0.5
+    else:
+        is_dark = True
+    
+    text_color = COLORS["white"] if is_dark else COLORS["navy"]
+    body_text_color = RGBColor(0xff, 0xff, 0xff) if is_dark else COLORS["dark_gray"]
 
     for slide_data in slides_data:
         layout_name = slide_data.get('layout', 'content')
@@ -33,19 +65,22 @@ def create_presentation(data):
         slide_layout = prs.slide_layouts[layout_index]
         slide = prs.slides.add_slide(slide_layout)
         
-        # Set Title with navy color
+        # Apply background color
+        set_slide_background(slide, bg_rgb)
+        
+        # Set Title with appropriate color based on background
         title = slide_data.get('title', '')
         if slide.shapes.title:
             slide.shapes.title.text = title
             for paragraph in slide.shapes.title.text_frame.paragraphs:
-                paragraph.font.color.rgb = COLORS["navy"]
+                paragraph.font.color.rgb = text_color
                 paragraph.font.bold = True
                 if layout_name == 'title':
                     paragraph.font.size = Pt(44)
                 else:
                     paragraph.font.size = Pt(32)
             
-        # Set Content (Bullets) with dark gray color
+        # Set Content (Bullets) with appropriate color
         content_items = slide_data.get('content', [])
         if layout_name == 'content' and content_items:
             body_shape = next((s for s in slide.placeholders if s.placeholder_format.idx == 1), None)
@@ -57,7 +92,7 @@ def create_presentation(data):
                     p.text = item
                     p.level = 0
                     p.font.size = Pt(18)
-                    p.font.color.rgb = COLORS["dark_gray"]
+                    p.font.color.rgb = body_text_color
                     p.space_after = Pt(12)
 
         # Set Speaker Notes

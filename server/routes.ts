@@ -63,8 +63,8 @@ export async function registerRoutes(
       const input = api.presentations.create.input.parse(req.body);
       const presentation = await storage.createPresentation(input);
 
-      // Trigger background generation
-      generatePresentation(presentation.id, presentation.topic).catch(err => {
+      // Trigger background generation with background color
+      generatePresentation(presentation.id, presentation.topic, presentation.backgroundColor || undefined).catch(err => {
         console.error("Background generation error:", err);
         storage.updatePresentationStatus(presentation.id, "failed");
       });
