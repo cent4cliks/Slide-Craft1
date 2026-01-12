@@ -22,9 +22,17 @@ import {
 
 export default function Home() {
   const [topic, setTopic] = useState("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const { mutate: createPresentation, isPending: isCreating } = useCreatePresentation();
-  const { mutate: deletePresentation, isPending: isDeleting } = useDeletePresentation();
+  const { mutate: deletePresentation } = useDeletePresentation();
   const { data: presentations, isLoading: isLoadingList } = usePresentations();
+
+  const handleDelete = (id: number) => {
+    setDeletingId(id);
+    deletePresentation(id, {
+      onSettled: () => setDeletingId(null),
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,12 +236,12 @@ export default function Home() {
                                     <AlertDialogFooter>
                                       <AlertDialogCancel>Cancel</AlertDialogCancel>
                                       <AlertDialogAction
-                                        onClick={() => deletePresentation(presentation.id)}
-                                        disabled={isDeleting}
+                                        onClick={() => handleDelete(presentation.id)}
+                                        disabled={deletingId === presentation.id}
                                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                         data-testid={`button-confirm-delete-${presentation.id}`}
                                       >
-                                        {isDeleting ? "Deleting..." : "Delete"}
+                                        {deletingId === presentation.id ? "Deleting..." : "Delete"}
                                       </AlertDialogAction>
                                     </AlertDialogFooter>
                                   </AlertDialogContent>

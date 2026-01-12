@@ -37,7 +37,9 @@ export async function registerRoutes(
 
     // Try to delete file if it exists
     if (presentation.filePath) {
-      const fullPath = path.join(process.cwd(), presentation.filePath);
+      // Strip leading slash to ensure path.join works correctly
+      const normalizedPath = presentation.filePath.replace(/^\//, '');
+      const fullPath = path.join(process.cwd(), normalizedPath);
       try {
         if (fs.existsSync(fullPath)) {
           fs.unlinkSync(fullPath);
