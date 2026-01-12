@@ -54,14 +54,15 @@ Each slide must have:
 Ensure the first slide is a Title slide and the last is a Thank You/Summary slide.
   `;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: `Generate presentation structure for topic: ${topic}` }
-    ],
-    response_format: { type: "json_object" }
-  });
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Generate presentation structure for topic: ${topic}. Current timestamp: ${new Date().toISOString()}` }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7
+    });
 
   const content = response.choices[0].message.content;
   if (!content) throw new Error("No content generated");

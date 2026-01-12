@@ -33,8 +33,8 @@ def create_presentation(data):
             if body_shape and hasattr(body_shape, 'text_frame'):
                 tf = body_shape.text_frame
                 tf.clear()
-                for i, item in enumerate(content_items):
-                    p = tf.add_paragraph() if i > 0 else tf.paragraphs[0]
+                for item in content_items:
+                    p = tf.add_paragraph()
                     p.text = item
                     p.level = 0
                     p.font.size = Pt(18)
