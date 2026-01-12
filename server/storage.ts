@@ -9,7 +9,8 @@ import {
 } from "@shared/schema";
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 
-const FREE_PRESENTATION_LIMIT = 3;
+const ANON_LIMIT = 3;
+const AUTH_MONTHLY_LIMIT = 10;
 
 export interface IStorage {
   createPresentation(presentation: InsertPresentation, userId?: string, cookieId?: string, attachmentPath?: string): Promise<Presentation>;
@@ -20,7 +21,7 @@ export interface IStorage {
   getPresentationsByCookie(cookieId: string): Promise<Presentation[]>;
   getUserPresentationCount(userId: string): Promise<number>;
   getCookiePresentationCount(cookieId: string): Promise<number>;
-  canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number }>;
+  canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number; limit: number }>;
   updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation>;
   updatePresentationStructure(id: number, structure: PresentationStructure): Promise<Presentation>;
   deletePresentation(id: number): Promise<boolean>;
@@ -84,6 +85,21 @@ export class DatabaseStorage implements IStorage {
     return result[0]?.count || 0;
   }
 
+  async getUserMonthlyPresentationCount(userId: string): Promise<number> {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    
+    const result = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(presentations)
+      .where(and(
+        eq(presentations.userId, userId),
+        gte(presentations.createdAt, startOfMonth)
+      ));
+    return result[0]?.count || 0;
+  }
+
   async getCookiePresentationCount(cookieId: string): Promise<number> {
     const result = await db
       .select({ count: sql<number>`count(*)::int` })
@@ -92,15 +108,17 @@ export class DatabaseStorage implements IStorage {
     return result[0]?.count || 0;
   }
 
-  async canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number }> {
-    let count = 0;
+  async canCreatePresentation(userId?: string, cookieId?: string): Promise<{ allowed: boolean; remaining: number; limit: number }> {
     if (userId) {
-      count = await this.getUserPresentationCount(userId);
+      const count = await this.getUserMonthlyPresentationCount(userId);
+      const remaining = Math.max(0, AUTH_MONTHLY_LIMIT - count);
+      return { allowed: count < AUTH_MONTHLY_LIMIT, remaining, limit: AUTH_MONTHLY_LIMIT };
     } else if (cookieId) {
-      count = await this.getCookiePresentationCount(cookieId);
+      const count = await this.getCookiePresentationCount(cookieId);
+      const remaining = Math.max(0, ANON_LIMIT - count);
+      return { allowed: count < ANON_LIMIT, remaining, limit: ANON_LIMIT };
     }
-    const remaining = Math.max(0, FREE_PRESENTATION_LIMIT - count);
-    return { allowed: count < FREE_PRESENTATION_LIMIT, remaining };
+    return { allowed: false, remaining: 0, limit: ANON_LIMIT };
   }
 
   async updatePresentationStatus(id: number, status: string, filePath?: string): Promise<Presentation> {

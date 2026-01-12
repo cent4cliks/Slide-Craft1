@@ -12,7 +12,6 @@ import cookieParser from "cookie-parser";
 import multer from "multer";
 import { v4 as uuidv4 } from "uuid";
 
-const FREE_LIMIT = 3;
 const COOKIE_NAME = "deckdraft_visitor";
 const COOKIE_MAX_AGE = 365 * 24 * 60 * 60 * 1000; // 1 year
 
@@ -82,7 +81,7 @@ export async function registerRoutes(
     const user = (req as any).user;
     const cookieId = getVisitorCookie(req, res);
     
-    const { allowed, remaining } = await storage.canCreatePresentation(
+    const { allowed, remaining, limit } = await storage.canCreatePresentation(
       user?.id,
       user ? undefined : cookieId
     );
@@ -90,7 +89,7 @@ export async function registerRoutes(
     res.json({ 
       allowed, 
       remaining, 
-      limit: FREE_LIMIT,
+      limit,
       isLoggedIn: !!user 
     });
   });
@@ -200,16 +199,19 @@ export async function registerRoutes(
       const user = (req as any).user;
       const cookieId = getVisitorCookie(req, res);
       
-      const { allowed, remaining } = await storage.canCreatePresentation(
+      const { allowed, remaining, limit } = await storage.canCreatePresentation(
         user?.id,
         user ? undefined : cookieId
       );
 
       if (!allowed) {
+        const message = user 
+          ? "Monthly presentation limit reached. Your limit resets next month."
+          : "Free presentation limit reached. Sign up to get 10 presentations per month!";
         return res.status(403).json({ 
-          message: "Free presentation limit reached. Please upgrade to continue.",
+          message,
           remaining: 0,
-          limit: FREE_LIMIT
+          limit
         });
       }
 
