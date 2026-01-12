@@ -1,6 +1,9 @@
-import { pgTable, text, serial, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, jsonb, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Re-export auth models
+export * from "./models/auth";
 
 // Presentations table
 export const presentations = pgTable("presentations", {
@@ -9,6 +12,8 @@ export const presentations = pgTable("presentations", {
   status: text("status").notNull().default("pending"), // pending, generating, completed, failed
   structure: jsonb("structure"), // The JSON structure of slides
   filePath: text("file_path"),
+  backgroundColor: text("background_color").default("#1e3a8a"), // Default blue gradient start
+  userId: varchar("user_id"), // Owner of the presentation (optional for migration)
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -17,7 +22,8 @@ export const insertPresentationSchema = createInsertSchema(presentations).omit({
   createdAt: true,
   status: true,
   structure: true,
-  filePath: true 
+  filePath: true,
+  userId: true,
 });
 
 export type Presentation = typeof presentations.$inferSelect;

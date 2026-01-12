@@ -7,11 +7,16 @@ import { generatePresentation } from "./agent";
 import path from "path";
 import fs from "fs";
 import express from "express";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Setup authentication
+  await setupAuth(app);
+  registerAuthRoutes(app);
+
   // Serve generated files
   app.use("/generated", express.static(path.join(process.cwd(), "generated")));
 
