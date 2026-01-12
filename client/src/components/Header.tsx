@@ -1,4 +1,4 @@
-import { Layers, LogIn, LogOut, User } from "lucide-react";
+import { Layers, LogIn, LogOut, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -36,10 +36,15 @@ export function Header() {
           </div>
         </Link>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Link href="/templates">
             <Button variant="ghost" size="sm" data-testid="link-templates">
               Templates
+            </Button>
+          </Link>
+          <Link href="/pricing">
+            <Button variant="ghost" size="sm" data-testid="link-pricing">
+              Pricing
             </Button>
           </Link>
           
@@ -85,9 +90,9 @@ export function Header() {
             </DropdownMenu>
           ) : (
             <a href="/api/login">
-              <Button size="sm" className="gradient-bg border-0" data-testid="button-login">
-                <LogIn className="w-4 h-4 mr-2" />
-                Sign In
+              <Button size="sm" className="gradient-bg border-0" data-testid="button-signup">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Sign Up for Free
               </Button>
             </a>
           )}
